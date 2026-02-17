@@ -1,25 +1,114 @@
-//
-//  AppDelegate.swift
-//  MacTerminal
-//
-//  Created by Miguel de Icaza on 3/11/20.
-//  Copyright © 2020 Miguel de Icaza. All rights reserved.
-//
-
 import Cocoa
-import SwiftTerm
-@NSApplicationMain
+
 class AppDelegate: NSObject, NSApplicationDelegate {
-    @IBOutlet var loggingMenuItem: NSMenuItem?
+
+    var workspaceController: WorkspaceWindowController?
+
+    private var contentArea: ContentAreaViewController? {
+        workspaceController?.contentAreaController
+    }
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Insert code here to initialize your application
+        NSWindow.allowsAutomaticWindowTabbing = false
+        setupMainMenu()
+
+        let wc = WorkspaceWindowController()
+        self.workspaceController = wc
+        wc.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        // Restore previous session
+        if let state = SessionStore.shared.load() {
+            contentArea?.restoreSession(state)
+        }
+    }
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        // App menu
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "About MacTerminal", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(NSMenuItem.separator())
+        appMenu.addItem(withTitle: "Quit MacTerminal", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenuItem.submenu = appMenu
+
+        // Edit menu (needed for copy/paste in terminal)
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenuItem.submenu = editMenu
+
+        // Window menu
+        let windowMenuItem = NSMenuItem()
+        mainMenu.addItem(windowMenuItem)
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "New Tab", action: #selector(newTab(_:)), keyEquivalent: "t")
+        windowMenu.addItem(withTitle: "Split Pane Vertically", action: #selector(splitPane(_:)), keyEquivalent: "d")
+        let splitHItem = NSMenuItem(title: "Split Pane Horizontally", action: #selector(splitPaneHorizontal(_:)), keyEquivalent: "d")
+        splitHItem.keyEquivalentModifierMask = [.command, .shift]
+        windowMenu.addItem(splitHItem)
+        windowMenu.addItem(NSMenuItem.separator())
+        windowMenu.addItem(withTitle: "Show Next Tab", action: #selector(showNextTab(_:)), keyEquivalent: "}")
+        windowMenu.addItem(withTitle: "Show Previous Tab", action: #selector(showPreviousTab(_:)), keyEquivalent: "{")
+        windowMenu.addItem(NSMenuItem.separator())
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m")
+
+        let closePaneItem = NSMenuItem(title: "Close Pane", action: #selector(closePane(_:)), keyEquivalent: "w")
+        closePaneItem.keyEquivalentModifierMask = [.command, .shift]
+        windowMenu.addItem(closePaneItem)
+
+        windowMenu.addItem(withTitle: "Close Tab", action: #selector(closeTab(_:)), keyEquivalent: "w")
+        windowMenuItem.submenu = windowMenu
+        NSApp.windowsMenu = windowMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    @objc func newTab(_ sender: Any?) {
+        contentArea?.addNewTab()
+    }
+
+    @objc func splitPane(_ sender: Any?) {
+        contentArea?.splitFocusedGroup(vertical: true)
+    }
+
+    @objc func splitPaneHorizontal(_ sender: Any?) {
+        contentArea?.splitFocusedGroup(vertical: false)
+    }
+
+    @objc func closePane(_ sender: Any?) {
+        contentArea?.closeCurrentTab()
+    }
+
+    @objc func showNextTab(_ sender: Any?) {
+        contentArea?.selectNextTab()
+    }
+
+    @objc func showPreviousTab(_ sender: Any?) {
+        contentArea?.selectPreviousTab()
+    }
+
+    @objc func closeTab(_ sender: Any?) {
+        contentArea?.closeCurrentTab()
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
-        // Insert code here to tear down your application
+        if let state = contentArea?.saveSession() {
+            SessionStore.shared.save(state)
+        }
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
+        return true
+    }
 
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        return false
+    }
 }
-

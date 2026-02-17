@@ -8,12 +8,23 @@
 
 /* Begin PBXBuildFile section */
 		49C75E442419C7E9008977FE /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49C75E432419C7E9008977FE /* ViewController.swift */; };
-		49C75E462419C7E9008977FE /* Document.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49C75E452419C7E9008977FE /* Document.swift */; };
 		49C75E482419C7E9008977FE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 49C75E472419C7E9008977FE /* Assets.xcassets */; };
-		49C75E4B2419C7E9008977FE /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 49C75E492419C7E9008977FE /* Main.storyboard */; };
 		49C75E522419C917008977FE /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 49C75E512419C917008977FE /* SwiftTerm */; };
 		49E855272427A3B400A3C3AB /* DebugViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49E855262427A3B400A3C3AB /* DebugViewController.swift */; };
 		49F8A84024390F5200EF9C97 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F8A83F24390F5200EF9C97 /* AppDelegate.swift */; };
+		AA000001AAAAAA0100000001 /* WorkspaceWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001AAAAAA0000000001 /* WorkspaceWindowController.swift */; };
+		AA000002AAAAAA0100000002 /* SidebarPageProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002AAAAAA0000000002 /* SidebarPageProtocol.swift */; };
+		AA000009AAAAAA0100000009 /* SidebarContainerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000009AAAAAA0000000009 /* SidebarContainerViewController.swift */; };
+		AA00000AAAAAAA010000000A /* ProjectsPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000AAAAAAA000000000A /* ProjectsPageViewController.swift */; };
+		AA00000BAAAAAA010000000B /* RecentsModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000BAAAAAA000000000B /* RecentsModuleView.swift */; };
+		AA000003AAAAAA0100000003 /* ContentAreaViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000003AAAAAA0000000003 /* ContentAreaViewController.swift */; };
+		AA000004AAAAAA0100000004 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000004AAAAAA0000000004 /* main.swift */; };
+		AA000005AAAAAA0100000005 /* TabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000005AAAAAA0000000005 /* TabBarView.swift */; };
+		AA000006AAAAAA0100000006 /* SplitNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000006AAAAAA0000000006 /* SplitNode.swift */; };
+		AA000007AAAAAA0100000007 /* TabGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000007AAAAAA0000000007 /* TabGroupView.swift */; };
+		AA000008AAAAAA0100000008 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000008AAAAAA0000000008 /* SessionStore.swift */; };
+		AA00000CAAAAAA010000000C /* FileItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000CAAAAAA000000000C /* FileItem.swift */; };
+		AA00000DAAAAAA010000000D /* FileBrowserPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000DAAAAAA000000000D /* FileBrowserPageViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +40,19 @@
 		49E855262427A3B400A3C3AB /* DebugViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugViewController.swift; sourceTree = "<group>"; };
 		49F8A83F24390F5200EF9C97 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		757B4637245840BF00CFAC62 /* SwiftTerm */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SwiftTerm; path = ..; sourceTree = "<group>"; };
+		AA000001AAAAAA0000000001 /* WorkspaceWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceWindowController.swift; sourceTree = "<group>"; };
+		AA000002AAAAAA0000000002 /* SidebarPageProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarPageProtocol.swift; sourceTree = "<group>"; };
+		AA000009AAAAAA0000000009 /* SidebarContainerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarContainerViewController.swift; sourceTree = "<group>"; };
+		AA00000AAAAAAA000000000A /* ProjectsPageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectsPageViewController.swift; sourceTree = "<group>"; };
+		AA00000BAAAAAA000000000B /* RecentsModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentsModuleView.swift; sourceTree = "<group>"; };
+		AA000003AAAAAA0000000003 /* ContentAreaViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentAreaViewController.swift; sourceTree = "<group>"; };
+		AA000004AAAAAA0000000004 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		AA000005AAAAAA0000000005 /* TabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarView.swift; sourceTree = "<group>"; };
+		AA000006AAAAAA0000000006 /* SplitNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitNode.swift; sourceTree = "<group>"; };
+		AA000007AAAAAA0000000007 /* TabGroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabGroupView.swift; sourceTree = "<group>"; };
+		AA000008AAAAAA0000000008 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
+		AA00000CAAAAAA000000000C /* FileItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItem.swift; sourceTree = "<group>"; };
+		AA00000DAAAAAA000000000D /* FileBrowserPageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserPageViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +100,19 @@
 			isa = PBXGroup;
 			children = (
 				49F8A83F24390F5200EF9C97 /* AppDelegate.swift */,
+				AA000001AAAAAA0000000001 /* WorkspaceWindowController.swift */,
+				AA000002AAAAAA0000000002 /* SidebarPageProtocol.swift */,
+				AA000009AAAAAA0000000009 /* SidebarContainerViewController.swift */,
+				AA00000AAAAAAA000000000A /* ProjectsPageViewController.swift */,
+				AA00000BAAAAAA000000000B /* RecentsModuleView.swift */,
+				AA00000CAAAAAA000000000C /* FileItem.swift */,
+				AA00000DAAAAAA000000000D /* FileBrowserPageViewController.swift */,
+				AA000003AAAAAA0000000003 /* ContentAreaViewController.swift */,
+				AA000004AAAAAA0000000004 /* main.swift */,
+				AA000005AAAAAA0000000005 /* TabBarView.swift */,
+				AA000006AAAAAA0000000006 /* SplitNode.swift */,
+				AA000007AAAAAA0000000007 /* TabGroupView.swift */,
+				AA000008AAAAAA0000000008 /* SessionStore.swift */,
 				49C75E432419C7E9008977FE /* ViewController.swift */,
 				49C75E452419C7E9008977FE /* Document.swift */,
 				49C75E472419C7E9008977FE /* Assets.xcassets */,
@@ -152,7 +189,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				49C75E482419C7E9008977FE /* Assets.xcassets in Resources */,
-				49C75E4B2419C7E9008977FE /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,7 +202,19 @@
 				49F8A84024390F5200EF9C97 /* AppDelegate.swift in Sources */,
 				49C75E442419C7E9008977FE /* ViewController.swift in Sources */,
 				49E855272427A3B400A3C3AB /* DebugViewController.swift in Sources */,
-				49C75E462419C7E9008977FE /* Document.swift in Sources */,
+				AA000001AAAAAA0100000001 /* WorkspaceWindowController.swift in Sources */,
+				AA000002AAAAAA0100000002 /* SidebarPageProtocol.swift in Sources */,
+				AA000009AAAAAA0100000009 /* SidebarContainerViewController.swift in Sources */,
+				AA00000AAAAAAA010000000A /* ProjectsPageViewController.swift in Sources */,
+				AA00000BAAAAAA010000000B /* RecentsModuleView.swift in Sources */,
+				AA000003AAAAAA0100000003 /* ContentAreaViewController.swift in Sources */,
+				AA000004AAAAAA0100000004 /* main.swift in Sources */,
+				AA000005AAAAAA0100000005 /* TabBarView.swift in Sources */,
+				AA000006AAAAAA0100000006 /* SplitNode.swift in Sources */,
+				AA000007AAAAAA0100000007 /* TabGroupView.swift in Sources */,
+				AA000008AAAAAA0100000008 /* SessionStore.swift in Sources */,
+				AA00000CAAAAAA010000000C /* FileItem.swift in Sources */,
+				AA00000DAAAAAA010000000D /* FileBrowserPageViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
