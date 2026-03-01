@@ -116,8 +116,13 @@ class ViewController: NSViewController, LocalProcessTerminalViewDelegate, NSUser
     override func viewDidLoad() {
         super.viewDidLoad()
         terminal = LocalProcessTerminalView(frame: view.frame)
-        terminal.caretColor = .systemGreen
+        terminal.font = NSFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+        terminal.caretColor = .systemBlue
         terminal.getTerminal().setCursorStyle(.steadyBlock)
+
+        // Light theme colors
+        terminal.nativeBackgroundColor = NSColor.white
+        terminal.nativeForegroundColor = NSColor(calibratedRed: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
         zoomGesture = NSMagnificationGestureRecognizer(target: self, action: #selector(zoomGestureHandler))
         terminal.addGestureRecognizer(zoomGesture!)
         ViewController.lastTerminal = terminal
@@ -126,12 +131,13 @@ class ViewController: NSViewController, LocalProcessTerminalViewDelegate, NSUser
 
         let shell = getShell()
         let shellIdiom = "-" + NSString(string: shell).lastPathComponent
-        
+
         FileManager.default.changeCurrentDirectoryPath (FileManager.default.homeDirectoryForCurrentUser.path)
         terminal.startProcess (executable: shell, execName: shellIdiom)
         view.addSubview(terminal)
         logging = NSUserDefaultsController.shared.defaults.bool(forKey: "LogHostOutput")
         updateLogging ()
+
 
         // Support --cmd "command" launch argument for automation/profiling
         let args = ProcessInfo.processInfo.arguments

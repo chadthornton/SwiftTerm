@@ -98,7 +98,8 @@ extension TerminalView {
         self.cellDimension = computeFontDimensions ()
         
         let terminalOptions = TerminalOptions(cols: Int(width / cellDimension.width),
-                                              rows: Int(height / cellDimension.height))
+                                              rows: Int(height / cellDimension.height),
+                                              scrollback: 10000)
         
         if terminal == nil {
             terminal = Terminal(delegate: self, options: terminalOptions)
@@ -1519,10 +1520,14 @@ extension TerminalView {
         let displayBuffer = terminal.displayBuffer
         if row != displayBuffer.yDisp {
             terminal.setViewYDisp (row)
-            
+
+            // Track whether user has scrolled away from bottom
+            let isAtBottom = row >= displayBuffer.yBase
+            terminal.userScrolling = !isAtBottom
+
             // tell the terminal we want to refresh all the rows
             terminal.refresh (startRow: 0, endRow: terminal.rows)
-            
+
             // do the display update
             updateDisplay (notifyAccessibility: notifyAccessibility)
             //selectionView.notifyScrolled(source: terminal)
@@ -1578,6 +1583,9 @@ extension TerminalView {
     {
         suspendDisplayUpdates ()
         queuePendingDisplay()
+        #if os(macOS)
+        incrementNewOutputCount()
+        #endif
     }
     
     /// Sends data to the terminal emulator for interpretation, this can be invoked from a background thread
@@ -1612,6 +1620,7 @@ extension TerminalView {
      */
     public func send(data: ArraySlice<UInt8>)
     {
+        terminal.userScrolling = false
         ensureCaretIsVisible ()
         #if os(iOS) || os(visionOS)
         if TerminalView.textInputDebugEnabled {

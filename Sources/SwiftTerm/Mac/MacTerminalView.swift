@@ -174,6 +174,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         setupOptions()
         setupProgressBar()
         setupFocusNotification()
+        setupScrollLockToast()
     }
     
     func startDisplayUpdates ()
@@ -477,6 +478,235 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     }
     
     var userScrolling = false
+
+    // MARK: - Scroll lock toast
+
+    enum ClaudeState: Equatable {
+        case unknown
+        case thinking
+        case replying
+        case usingTools
+        case done
+    }
+
+    private var scrollLockToast: NSView?
+    private var scrollLockLabel: NSTextField?
+    private var scrollLockIndicator: NSView?
+    private var currentClaudeState: ClaudeState = .unknown
+    private var replyCount: Int = 0
+    private var lastDetectedState: ClaudeState = .unknown
+    private var stateDebounceTimer: DispatchWorkItem?
+
+    func setupScrollLockToast() {
+        let toast = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 32))
+        toast.wantsLayer = true
+        toast.layer?.backgroundColor = NSColor(calibratedWhite: 0.15, alpha: 0.92).cgColor
+        toast.layer?.cornerRadius = 8
+
+        let indicator = NSView(frame: NSRect(x: 0, y: 0, width: 8, height: 8))
+        indicator.wantsLayer = true
+        indicator.layer?.cornerRadius = 4
+        indicator.layer?.backgroundColor = NSColor.systemGray.cgColor
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = NSTextField(labelWithString: "")
+        label.font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        label.textColor = NSColor.white
+        label.alignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+
+        toast.addSubview(indicator)
+        toast.addSubview(label)
+        NSLayoutConstraint.activate([
+            indicator.leadingAnchor.constraint(equalTo: toast.leadingAnchor, constant: 12),
+            indicator.centerYAnchor.constraint(equalTo: toast.centerYAnchor),
+            indicator.widthAnchor.constraint(equalToConstant: 8),
+            indicator.heightAnchor.constraint(equalToConstant: 8),
+            label.leadingAnchor.constraint(equalTo: indicator.trailingAnchor, constant: 8),
+            label.trailingAnchor.constraint(equalTo: toast.trailingAnchor, constant: -12),
+            label.centerYAnchor.constraint(equalTo: toast.centerYAnchor),
+        ])
+
+        toast.translatesAutoresizingMaskIntoConstraints = false
+        toast.isHidden = true
+        addSubview(toast)
+        NSLayoutConstraint.activate([
+            toast.centerXAnchor.constraint(equalTo: self.centerXAnchor),
+            toast.bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -12),
+            toast.heightAnchor.constraint(equalToConstant: 32),
+            toast.widthAnchor.constraint(greaterThanOrEqualToConstant: 140),
+        ])
+
+        let click = NSClickGestureRecognizer(target: self, action: #selector(scrollLockToastClicked))
+        toast.addGestureRecognizer(click)
+
+        scrollLockToast = toast
+        scrollLockLabel = label
+        scrollLockIndicator = indicator
+    }
+
+    @objc func scrollLockToastClicked() {
+        terminal.userScrolling = false
+        replyCount = 0
+        currentClaudeState = .unknown
+        lastDetectedState = .unknown
+        hasSeenActivity = false
+        stateDebounceTimer?.cancel()
+        let displayBuffer = terminal.displayBuffer
+        scrollTo(row: displayBuffer.yBase)
+        updateScrollLockToast()
+    }
+
+    // MARK: - State detection
+
+    /// Scan the bottom of the visible terminal buffer for Claude Code state patterns
+    func detectClaudeState() -> ClaudeState {
+        let db = terminal.displayBuffer
+        let totalLines = db.lines.count
+        let scanRows = min(totalLines, db.rows)
+
+        // Read the last N visible rows from the bottom of the buffer
+        var screenText = ""
+        for i in max(0, totalLines - scanRows)..<totalLines {
+            let line = db.lines[i]
+            var lineStr = ""
+            for col in 0..<line.count {
+                let ch = line[col]
+                let char = ch.getCharacter()
+                if char != "\0" {
+                    lineStr.append(char)
+                }
+            }
+            screenText += lineStr.trimmingCharacters(in: .whitespaces) + "\n"
+        }
+
+        // Detect patterns — order matters, check most specific first
+
+        // Tool use patterns: Claude Code shows these during tool execution
+        let toolPatterns = [
+            "Reading file", "Editing file", "Writing file",
+            "Running command", "Searching", "Globbing",
+            "Reading ", "Editing ", "Running ",
+            "Task(", "WebSearch(", "WebFetch(",
+            "Bash(", "Read(", "Edit(", "Write(", "Grep(", "Glob(",
+        ]
+        for pattern in toolPatterns {
+            if screenText.contains(pattern) {
+                // But if we also see streaming text after the tool, it's replying
+                break
+            }
+        }
+
+        // Check for the input prompt — Claude is done, waiting for user
+        // The prompt is typically ">" or "❯" at the bottom
+        let lastLines = screenText.split(separator: "\n").suffix(5).joined(separator: "\n")
+
+        if lastLines.contains("$") || lastLines.contains("❯") || lastLines.contains("%") {
+            // Shell prompt visible — could be done or between turns
+            return .done
+        }
+
+        // Thinking patterns: spinner characters, "Thinking", "Planning"
+        let thinkingPatterns = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏",
+                                "Thinking", "Planning", "Reasoning", "Analyzing",
+                                "thinking", "cogitat", "ponder", "consider", "reflect"]
+        for pattern in thinkingPatterns {
+            if lastLines.contains(pattern) {
+                return .thinking
+            }
+        }
+
+        // Tool use — check if tool patterns are in the last few lines
+        for pattern in toolPatterns {
+            if lastLines.contains(pattern) {
+                return .usingTools
+            }
+        }
+
+        // If we're getting feed data and none of the above matched, likely replying
+        return .replying
+    }
+
+    private var hasSeenActivity: Bool = false
+
+    func incrementNewOutputCount() {
+        guard terminal.userScrolling else { return }
+
+        let newState = detectClaudeState()
+
+        // Only start tracking once we've seen non-idle activity
+        if !hasSeenActivity {
+            if newState == .thinking || newState == .replying || newState == .usingTools {
+                hasSeenActivity = true
+            } else {
+                // Still idle / shell prompt — don't show toast
+                return
+            }
+        }
+
+        // Count replies: when we transition from non-reply to reply state
+        if newState == .replying && lastDetectedState != .replying {
+            replyCount += 1
+        }
+
+        lastDetectedState = newState
+
+        // Debounce state updates to avoid flickering
+        stateDebounceTimer?.cancel()
+        let timer = DispatchWorkItem { [weak self] in
+            guard let self, self.terminal.userScrolling else { return }
+            self.currentClaudeState = newState
+            self.updateScrollLockToast()
+        }
+        stateDebounceTimer = timer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: timer)
+    }
+
+    func updateScrollLockToast() {
+        guard let toast = scrollLockToast,
+              let label = scrollLockLabel,
+              let indicator = scrollLockIndicator else { return }
+
+        guard terminal.userScrolling else {
+            toast.isHidden = true
+            replyCount = 0
+            currentClaudeState = .unknown
+            lastDetectedState = .unknown
+            hasSeenActivity = false
+            stateDebounceTimer?.cancel()
+            return
+        }
+
+        var parts: [String] = []
+        let dotColor: NSColor
+
+        switch currentClaudeState {
+        case .thinking:
+            dotColor = NSColor.systemGray
+            parts.append("Thinking")
+        case .replying:
+            dotColor = NSColor.systemGray
+            parts.append("Replying")
+        case .usingTools:
+            dotColor = NSColor.systemGray
+            parts.append("Using tools")
+        case .done:
+            dotColor = NSColor.systemGreen
+            parts.append("Done")
+        case .unknown:
+            dotColor = NSColor.systemGray
+            parts.append("Working")
+        }
+
+        if replyCount > 0 {
+            parts.append("\(replyCount) repl\(replyCount == 1 ? "y" : "ies")")
+        }
+
+        indicator.layer?.backgroundColor = dotColor.cgColor
+        label.stringValue = parts.joined(separator: "  ·  ")
+        label.sizeToFit()
+        toast.isHidden = false
+    }
 
     override open func viewWillDraw() {
         
@@ -1368,6 +1598,19 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         if event.deltaY == 0 {
             return
         }
+
+        // When mouse reporting is active (e.g. tmux mouse mode), forward
+        // scroll events as mouse button presses so the application can handle them
+        if allowMouseReporting && terminal.mouseMode.sendButtonPress() {
+            let hit = calculateMouseHit(with: event)
+            let buttonFlag: Int = event.deltaY > 0 ? 64 : 65  // wheel up / wheel down
+            let count = max(1, Int(abs(event.deltaY)))
+            for _ in 0..<count {
+                terminal.sendEvent(buttonFlags: buttonFlag, x: hit.grid.col, y: hit.grid.row, pixelX: hit.pixels.col, pixelY: hit.pixels.row)
+            }
+            return
+        }
+
         let velocity = calcScrollingVelocity(delta: Int (abs (event.deltaY)))
         if event.deltaY > 0 {
             scrollUp (lines: velocity)
@@ -1509,10 +1752,16 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         let displayBuffer = terminal.displayBuffer
         let realCaret = displayBuffer.y + displayBuffer.yBase
         let viewportEnd = displayBuffer.yDisp + displayBuffer.rows
-        
+
         if realCaret >= viewportEnd || realCaret < displayBuffer.yDisp {
             scrollTo (row: displayBuffer.yBase)
         }
+        replyCount = 0
+        currentClaudeState = .unknown
+        lastDetectedState = .unknown
+        hasSeenActivity = false
+        stateDebounceTimer?.cancel()
+        updateScrollLockToast()
     }
     
     public func setTerminalIconTitle(source: Terminal, title: String) {
