@@ -1,5 +1,4 @@
 import Cocoa
-import SwiftTerm
 
 // MARK: - DropZone (canvas only — always a split, no center)
 
@@ -293,14 +292,14 @@ class TabGroupView: NSView, TabBarViewDelegate {
         }
 
         guard let tab = group.selectedTab else { return }
-        let terminal = tab.pane.terminalView
-        terminal.translatesAutoresizingMaskIntoConstraints = false
-        contentContainer.addSubview(terminal, positioned: .below, relativeTo: dimOverlay)
+        let surfaceView = tab.pane.handler.view
+        surfaceView.translatesAutoresizingMaskIntoConstraints = false
+        contentContainer.addSubview(surfaceView, positioned: .below, relativeTo: dimOverlay)
         NSLayoutConstraint.activate([
-            terminal.topAnchor.constraint(equalTo: contentContainer.topAnchor),
-            terminal.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
-            terminal.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
-            terminal.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
+            surfaceView.topAnchor.constraint(equalTo: contentContainer.topAnchor),
+            surfaceView.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
+            surfaceView.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
+            surfaceView.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
         ])
 
         // Make sure canvas drop target stays on top
@@ -328,16 +327,16 @@ class TabGroupView: NSView, TabBarViewDelegate {
             dimOverlay.isHidden = false
             return
         }
-        let tv = selectedTab.pane.terminalView
-        let isFocused = window?.firstResponder === tv ||
-                        (window?.firstResponder as? NSView)?.isDescendant(of: tv) == true
+        let surfaceView = selectedTab.pane.handler.view
+        let isFocused = window?.firstResponder === surfaceView ||
+                        (window?.firstResponder as? NSView)?.isDescendant(of: surfaceView) == true
         dimOverlay.isHidden = isFocused
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let hit = super.hitTest(point)
         if hit === dimOverlay {
-            return group.selectedTab?.pane.terminalView
+            return group.selectedTab?.pane.handler.view
         }
         return hit
     }
@@ -348,8 +347,8 @@ class TabGroupView: NSView, TabBarViewDelegate {
         guard index >= 0 && index < group.tabs.count else { return }
         group.selectedTabIndex = index
         showSelectedTab()
-        if let tv = group.selectedTab?.pane.terminalView {
-            window?.makeFirstResponder(tv)
+        if let window = window {
+            group.selectedTab?.pane.handler.becomeFirstResponder(in: window)
         }
     }
 

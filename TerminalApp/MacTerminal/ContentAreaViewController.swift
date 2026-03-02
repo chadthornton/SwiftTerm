@@ -123,12 +123,12 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
     }
 
     private func focusFirstResponder() {
-        guard let path = activeProjectPath, let root = projectRoots[path] else { return }
+        guard let path = activeProjectPath, let root = projectRoots[path], let window = view.window else { return }
         if let gId = focusedGroupId, let group = root.findGroup(id: gId), let tab = group.selectedTab {
-            view.window?.makeFirstResponder(tab.pane.terminalView)
+            tab.pane.handler.becomeFirstResponder(in: window)
         } else if let group = root.firstGroup, let tab = group.selectedTab {
             focusedGroupId = group.id
-            view.window?.makeFirstResponder(tab.pane.terminalView)
+            tab.pane.handler.becomeFirstResponder(in: window)
         }
     }
 
@@ -153,7 +153,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         guard group.selectedTabIndex < group.tabs.count else { return }
 
         let tab = group.tabs[group.selectedTabIndex]
-        tab.pane.terminalView.removeFromSuperview()
+        tab.pane.handler.teardown()
         group.tabs.remove(at: group.selectedTabIndex)
 
         if group.tabs.isEmpty {
@@ -173,8 +173,8 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         guard let group = focusedGroup(in: root), group.tabs.count > 1 else { return }
         group.selectedTabIndex = (group.selectedTabIndex + 1) % group.tabs.count
         refreshGroupView(for: group)
-        if let tv = group.selectedTab?.pane.terminalView {
-            view.window?.makeFirstResponder(tv)
+        if let window = view.window {
+            group.selectedTab?.pane.handler.becomeFirstResponder(in: window)
         }
     }
 
@@ -183,8 +183,8 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         guard let group = focusedGroup(in: root), group.tabs.count > 1 else { return }
         group.selectedTabIndex = (group.selectedTabIndex - 1 + group.tabs.count) % group.tabs.count
         refreshGroupView(for: group)
-        if let tv = group.selectedTab?.pane.terminalView {
-            view.window?.makeFirstResponder(tv)
+        if let window = view.window {
+            group.selectedTab?.pane.handler.becomeFirstResponder(in: window)
         }
     }
 
@@ -247,9 +247,9 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
     private func removeGroup(_ group: TabGroup, from path: String) {
         guard let root = projectRoots[path] else { return }
 
-        // Clean up terminal views
+        // Clean up handler views
         for tab in group.tabs {
-            tab.pane.terminalView.removeFromSuperview()
+            tab.pane.handler.teardown()
         }
 
         if let newRoot = root.removing(groupId: group.id) {
@@ -298,7 +298,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
                 view.window?.title = projectName
             }
         } else {
-            view.window?.title = "MacTerminal"
+            view.window?.title = "Compound"
         }
     }
 
@@ -324,31 +324,25 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         SessionStore.shared.save(state)
     }
 
-    // MARK: - Terminal creation
+    // MARK: - Pane creation
 
-    private func createPane(for projectPath: String, currentDirectory: String? = nil) -> TerminalPane {
-        let terminal = LocalProcessTerminalView(frame: contentContainer.bounds)
-        terminal.font = NSFont.monospacedSystemFont(ofSize: 16, weight: .regular)
-        terminal.caretColor = .systemBlue
-        terminal.getTerminal().setCursorStyle(.steadyBlock)
-
-        terminal.nativeBackgroundColor = NSColor.white
-        terminal.nativeForegroundColor = NSColor(calibratedRed: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
-
-        terminal.processDelegate = self
-
+    private func createPane(for projectPath: String, currentDirectory: String? = nil) -> Pane {
         let cwd = currentDirectory ?? projectPath
         let shell = getShell()
-        let shellIdiom = "-" + NSString(string: shell).lastPathComponent
-        terminal.startProcess(executable: shell, execName: shellIdiom, currentDirectory: cwd)
-
-        return TerminalPane(terminalView: terminal, projectPath: projectPath, currentDirectory: cwd)
+        let handler = SwiftTermHandler(
+            frame: contentContainer.bounds,
+            projectPath: projectPath,
+            currentDirectory: cwd,
+            shell: shell,
+            processDelegate: self
+        )
+        return Pane(handler: handler, handlerTypeId: handler.metadata.id, projectPath: projectPath, currentDirectory: cwd)
     }
 
-    private func createTab(for projectPath: String, currentDirectory: String? = nil) -> TerminalTab {
+    private func createTab(for projectPath: String, currentDirectory: String? = nil) -> Tab {
         let pane = createPane(for: projectPath, currentDirectory: currentDirectory)
         let projectName = (projectPath as NSString).lastPathComponent
-        return TerminalTab(title: projectName, pane: pane)
+        return Tab(title: projectName, pane: pane)
     }
 
     private func createTabGroup(for projectPath: String, currentDirectory: String? = nil) -> TabGroup {
@@ -380,7 +374,9 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         group.selectedTabIndex = group.tabs.count - 1
         groupView.showSelectedTab()
         groupView.refreshTabBar()
-        view.window?.makeFirstResponder(tab.pane.terminalView)
+        if let window = view.window {
+            tab.pane.handler.becomeFirstResponder(in: window)
+        }
         updateWindowTitle()
         notifyTabsChanged()
     }
@@ -391,7 +387,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         guard let path = activeProjectPath else { return }
 
         let tab = group.tabs[tabIndex]
-        tab.pane.terminalView.removeFromSuperview()
+        tab.pane.handler.teardown()
         group.tabs.remove(at: tabIndex)
 
         if group.tabs.isEmpty {
@@ -439,7 +435,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         let sourceTab = sourceGroup.tabs[sourceTabIndex]
 
         // Remove tab from source group
-        sourceTab.pane.terminalView.removeFromSuperview()
+        sourceTab.pane.handler.view.removeFromSuperview()
         sourceGroup.tabs.remove(at: sourceTabIndex)
         if sourceGroup.selectedTabIndex >= sourceGroup.tabs.count {
             sourceGroup.selectedTabIndex = max(0, sourceGroup.tabs.count - 1)
@@ -489,7 +485,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         let sourceTab = sourceGroup.tabs[sourceTabIndex]
 
         // Remove tab from source group
-        sourceTab.pane.terminalView.removeFromSuperview()
+        sourceTab.pane.handler.view.removeFromSuperview()
         sourceGroup.tabs.remove(at: sourceTabIndex)
         if sourceGroup.selectedTabIndex >= sourceGroup.tabs.count {
             sourceGroup.selectedTabIndex = max(0, sourceGroup.tabs.count - 1)
@@ -513,66 +509,64 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         notifyTabsChanged()
     }
 
+    // MARK: - View-based tab lookup
+
+    private func findTab(by view: NSView) -> (path: String, group: TabGroup, tabIndex: Int)? {
+        for (path, root) in projectRoots {
+            for group in root.allGroups {
+                if let idx = group.tabs.firstIndex(where: { $0.pane.handler.view === view }) {
+                    return (path, group, idx)
+                }
+            }
+        }
+        return nil
+    }
+
     // MARK: - LocalProcessTerminalViewDelegate
 
     func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {
     }
 
     func setTerminalTitle(source: LocalProcessTerminalView, title: String) {
-        for (path, root) in projectRoots {
-            if let group = root.findGroup(by: source) {
-                if let tabIndex = group.tabs.firstIndex(where: { $0.pane.terminalView === source }) {
-                    group.tabs[tabIndex].title = title.isEmpty ? "Terminal" : title
-                    if path == activeProjectPath {
-                        if let groupView = findTabGroupView(for: group, in: contentContainer) {
-                            groupView.refreshTabBar()
-                        }
-                        if group.id == focusedGroupId && tabIndex == group.selectedTabIndex {
-                            updateWindowTitle()
-                        }
-                    }
-                }
-                return
+        guard let result = findTab(by: source) else { return }
+        let (path, group, tabIndex) = result
+        group.tabs[tabIndex].title = title.isEmpty ? "Terminal" : title
+        if path == activeProjectPath {
+            if let groupView = findTabGroupView(for: group, in: contentContainer) {
+                groupView.refreshTabBar()
+            }
+            if group.id == focusedGroupId && tabIndex == group.selectedTabIndex {
+                updateWindowTitle()
             }
         }
     }
 
     func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {
-        guard let dir = directory, let termView = source as? LocalProcessTerminalView else { return }
-        for (_, root) in projectRoots {
-            if let group = root.findGroup(by: termView) {
-                if let tab = group.tabs.first(where: { $0.pane.terminalView === termView }) {
-                    tab.pane.currentDirectory = dir
-                }
-                return
-            }
-        }
+        guard let dir = directory else { return }
+        guard let result = findTab(by: source) else { return }
+        result.group.tabs[result.tabIndex].pane.currentDirectory = dir
     }
 
     func processTerminated(source: TerminalView, exitCode: Int32?) {
-        guard let termView = source as? LocalProcessTerminalView else { return }
-        for (path, root) in projectRoots {
-            guard let group = root.findGroup(by: termView) else { continue }
-            guard let tabIndex = group.tabs.firstIndex(where: { $0.pane.terminalView === termView }) else { continue }
+        guard let result = findTab(by: source) else { return }
+        let (path, group, tabIndex) = result
 
-            group.tabs[tabIndex].pane.terminalView.removeFromSuperview()
-            group.tabs.remove(at: tabIndex)
+        group.tabs[tabIndex].pane.handler.teardown()
+        group.tabs.remove(at: tabIndex)
 
-            if group.tabs.isEmpty {
-                removeGroup(group, from: path)
-            } else {
-                if group.selectedTabIndex >= group.tabs.count {
-                    group.selectedTabIndex = max(0, group.tabs.count - 1)
-                }
-                if path == activeProjectPath {
-                    if let groupView = findTabGroupView(for: group, in: contentContainer) {
-                        groupView.showSelectedTab()
-                        groupView.refreshTabBar()
-                    }
-                }
-                notifyTabsChanged()
+        if group.tabs.isEmpty {
+            removeGroup(group, from: path)
+        } else {
+            if group.selectedTabIndex >= group.tabs.count {
+                group.selectedTabIndex = max(0, group.tabs.count - 1)
             }
-            return
+            if path == activeProjectPath {
+                if let groupView = findTabGroupView(for: group, in: contentContainer) {
+                    groupView.showSelectedTab()
+                    groupView.refreshTabBar()
+                }
+            }
+            notifyTabsChanged()
         }
     }
 
@@ -631,7 +625,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
                 TabState(
                     id: tab.id.uuidString,
                     title: tab.title,
-                    pane: PaneState(id: tab.pane.id.uuidString, cwd: tab.pane.currentDirectory)
+                    pane: PaneState(id: tab.pane.id.uuidString, cwd: tab.pane.currentDirectory, handlerTypeId: tab.pane.handlerTypeId)
                 )
             }
             return .leaf(TabGroupState(
@@ -652,7 +646,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
     private func stateToSplitNode(_ state: SplitNodeState, projectPath: String) -> SplitNode {
         switch state {
         case .leaf(let groupState):
-            var tabs: [TerminalTab] = []
+            var tabs: [Tab] = []
             for tabState in groupState.tabs {
                 var cwd = tabState.pane.cwd
                 var isDir: ObjCBool = false
@@ -660,7 +654,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
                     cwd = projectPath
                 }
                 let pane = createPane(for: projectPath, currentDirectory: cwd)
-                tabs.append(TerminalTab(
+                tabs.append(Tab(
                     id: UUID(uuidString: tabState.id) ?? UUID(),
                     title: tabState.title,
                     pane: pane

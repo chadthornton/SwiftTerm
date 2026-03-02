@@ -107,6 +107,7 @@ struct TabState: Codable {
 struct PaneState: Codable {
     var id: String
     var cwd: String
+    var handlerTypeId: String?
 }
 
 class SessionStore {
