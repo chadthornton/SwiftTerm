@@ -1,15 +1,16 @@
 import Cocoa
-import SwiftTerm
 
-class TerminalPane {
+class Pane {
     let id: UUID
-    let terminalView: LocalProcessTerminalView
+    let handler: any SurfaceHandler
+    let handlerTypeId: String
     let projectPath: String
     var currentDirectory: String
 
-    init(id: UUID = UUID(), terminalView: LocalProcessTerminalView, projectPath: String, currentDirectory: String? = nil) {
+    init(id: UUID = UUID(), handler: any SurfaceHandler, handlerTypeId: String, projectPath: String, currentDirectory: String? = nil) {
         self.id = id
-        self.terminalView = terminalView
+        self.handler = handler
+        self.handlerTypeId = handlerTypeId
         self.projectPath = projectPath
         self.currentDirectory = currentDirectory ?? projectPath
     }
@@ -17,31 +18,31 @@ class TerminalPane {
 
 class TabGroup {
     let id: UUID
-    var tabs: [TerminalTab]
+    var tabs: [Tab]
     var selectedTabIndex: Int
 
-    init(id: UUID = UUID(), tabs: [TerminalTab], selectedTabIndex: Int = 0) {
+    init(id: UUID = UUID(), tabs: [Tab], selectedTabIndex: Int = 0) {
         self.id = id
         self.tabs = tabs
         self.selectedTabIndex = selectedTabIndex
     }
 
-    var selectedTab: TerminalTab? {
+    var selectedTab: Tab? {
         guard selectedTabIndex >= 0 && selectedTabIndex < tabs.count else { return nil }
         return tabs[selectedTabIndex]
     }
 
-    var allPanes: [TerminalPane] {
+    var allPanes: [Pane] {
         tabs.map(\.pane)
     }
 }
 
-struct TerminalTab {
+struct Tab {
     let id: UUID
     var title: String
-    let pane: TerminalPane
+    let pane: Pane
 
-    init(id: UUID = UUID(), title: String, pane: TerminalPane) {
+    init(id: UUID = UUID(), title: String, pane: Pane) {
         self.id = id
         self.title = title
         self.pane = pane
@@ -60,15 +61,6 @@ enum SplitNode {
             return group.id == id ? group : nil
         case .split(let left, let right, _, _):
             return left.findGroup(id: id) ?? right.findGroup(id: id)
-        }
-    }
-
-    func findGroup(by terminalView: LocalProcessTerminalView) -> TabGroup? {
-        switch self {
-        case .leaf(let group):
-            return group.tabs.contains(where: { $0.pane.terminalView === terminalView }) ? group : nil
-        case .split(let left, let right, _, _):
-            return left.findGroup(by: terminalView) ?? right.findGroup(by: terminalView)
         }
     }
 
@@ -99,7 +91,7 @@ enum SplitNode {
         }
     }
 
-    var allPanes: [TerminalPane] {
+    var allPanes: [Pane] {
         allGroups.flatMap { $0.allPanes }
     }
 
