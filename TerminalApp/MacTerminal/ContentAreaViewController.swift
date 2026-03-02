@@ -48,6 +48,20 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
             object: nil
         )
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(launcherChoseHandler(_:)),
+            name: .launcherChoseHandler,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(openFileInWebPane(_:)),
+            name: .openFileInWebPane,
+            object: nil
+        )
+
         updateVisibility()
     }
 
@@ -326,7 +340,7 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
 
     // MARK: - Pane creation
 
-    private func createPane(for projectPath: String, currentDirectory: String? = nil) -> Pane {
+    private func createTerminalPane(for projectPath: String, currentDirectory: String? = nil) -> Pane {
         let cwd = currentDirectory ?? projectPath
         let shell = getShell()
         let handler = SwiftTermHandler(
@@ -339,14 +353,26 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         return Pane(handler: handler, handlerTypeId: handler.metadata.id, projectPath: projectPath, currentDirectory: cwd)
     }
 
+    /// New tab → opens launcher (user picks handler type)
     private func createTab(for projectPath: String, currentDirectory: String? = nil) -> Tab {
-        let pane = createPane(for: projectPath, currentDirectory: currentDirectory)
+        let cwd = currentDirectory ?? projectPath
+        let launcher = LauncherHandler()
+        let pane = Pane(handler: launcher, handlerTypeId: launcher.metadata.id, projectPath: projectPath, currentDirectory: cwd)
+        launcher.pane = pane
         let projectName = (projectPath as NSString).lastPathComponent
         return Tab(title: projectName, pane: pane)
     }
 
+    /// Direct terminal tab (for splits and session restore)
+    private func createTerminalTab(for projectPath: String, currentDirectory: String? = nil) -> Tab {
+        let pane = createTerminalPane(for: projectPath, currentDirectory: currentDirectory)
+        let projectName = (projectPath as NSString).lastPathComponent
+        return Tab(title: projectName, pane: pane)
+    }
+
+    /// Splits open a terminal directly (not launcher)
     private func createTabGroup(for projectPath: String, currentDirectory: String? = nil) -> TabGroup {
-        let tab = createTab(for: projectPath, currentDirectory: currentDirectory)
+        let tab = createTerminalTab(for: projectPath, currentDirectory: currentDirectory)
         return TabGroup(tabs: [tab])
     }
 
@@ -522,6 +548,113 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
         return nil
     }
 
+    // MARK: - Pane replacement
+
+    @objc private func launcherChoseHandler(_ notification: Notification) {
+        guard let pane = notification.userInfo?["pane"] as? Pane,
+              let handlerTypeId = notification.userInfo?["handlerTypeId"] as? String else { return }
+        replaceHandler(in: pane, with: handlerTypeId)
+    }
+
+    private func replaceHandler(in pane: Pane, with handlerTypeId: String) {
+        guard let path = activeProjectPath else { return }
+
+        pane.handler.teardown()
+
+        let newHandler: any SurfaceHandler
+        switch handlerTypeId {
+        case "com.compound.swiftterm":
+            let cwd = pane.currentDirectory
+            let shell = getShell()
+            newHandler = SwiftTermHandler(
+                frame: contentContainer.bounds,
+                projectPath: pane.projectPath,
+                currentDirectory: cwd,
+                shell: shell,
+                processDelegate: self
+            )
+        case "com.compound.wkwebview":
+            let handler = WKWebViewHandler()
+            handler.titleUpdateHandler = { [weak self] h in self?.handleWebViewTitleUpdate(h) }
+            newHandler = handler
+        default:
+            return
+        }
+
+        pane.handler = newHandler
+        pane.handlerTypeId = handlerTypeId
+
+        for group in (projectRoots[path]?.allGroups ?? []) {
+            if let tabIndex = group.tabs.firstIndex(where: { $0.pane === pane }) {
+                group.tabs[tabIndex].title = newHandler.title
+                refreshGroupView(for: group)
+                if let window = view.window {
+                    newHandler.becomeFirstResponder(in: window)
+                }
+                break
+            }
+        }
+
+        updateWindowTitle()
+        notifyTabsChanged()
+    }
+
+    // MARK: - Web pane
+
+    func addNewWebPane() {
+        guard let path = activeProjectPath, let root = projectRoots[path] else { return }
+        guard let group = focusedGroup(in: root) else { return }
+
+        let handler = WKWebViewHandler()
+        handler.titleUpdateHandler = { [weak self] h in self?.handleWebViewTitleUpdate(h) }
+        let pane = Pane(handler: handler, handlerTypeId: handler.metadata.id, projectPath: path, currentDirectory: path)
+        let tab = Tab(title: handler.title, pane: pane)
+        group.tabs.append(tab)
+        group.selectedTabIndex = group.tabs.count - 1
+
+        refreshGroupView(for: group)
+        if let window = view.window {
+            handler.becomeFirstResponder(in: window)
+        }
+        updateWindowTitle()
+        notifyTabsChanged()
+    }
+
+    @objc private func openFileInWebPane(_ notification: Notification) {
+        guard let url = notification.userInfo?["url"] as? URL else { return }
+        guard let path = activeProjectPath, let root = projectRoots[path] else { return }
+        guard let group = focusedGroup(in: root) else { return }
+
+        let handler = WKWebViewHandler(url: url)
+        handler.titleUpdateHandler = { [weak self] h in self?.handleWebViewTitleUpdate(h) }
+        let pane = Pane(handler: handler, handlerTypeId: handler.metadata.id, projectPath: path, currentDirectory: path)
+        let tab = Tab(title: handler.title, pane: pane)
+        group.tabs.append(tab)
+        group.selectedTabIndex = group.tabs.count - 1
+
+        refreshGroupView(for: group)
+        if let window = view.window {
+            handler.becomeFirstResponder(in: window)
+        }
+        updateWindowTitle()
+        notifyTabsChanged()
+    }
+
+    private func handleWebViewTitleUpdate(_ handler: WKWebViewHandler) {
+        guard let result = findTab(by: handler.view) else { return }
+        let (path, group, tabIndex) = result
+        group.tabs[tabIndex].title = handler.title
+        if path == activeProjectPath {
+            if let groupView = findTabGroupView(for: group, in: contentContainer) {
+                groupView.refreshTabBar()
+            }
+            if group.id == focusedGroupId && tabIndex == group.selectedTabIndex {
+                updateWindowTitle()
+            }
+        }
+        notifyTabsChanged()
+    }
+
     // MARK: - LocalProcessTerminalViewDelegate
 
     func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {
@@ -653,12 +786,25 @@ class ContentAreaViewController: NSViewController, TabGroupViewDelegate, LocalPr
                 if !FileManager.default.fileExists(atPath: cwd, isDirectory: &isDir) || !isDir.boolValue {
                     cwd = projectPath
                 }
-                let pane = createPane(for: projectPath, currentDirectory: cwd)
-                tabs.append(Tab(
-                    id: UUID(uuidString: tabState.id) ?? UUID(),
-                    title: tabState.title,
-                    pane: pane
-                ))
+
+                let tab: Tab
+                let tabId = UUID(uuidString: tabState.id) ?? UUID()
+                switch tabState.pane.handlerTypeId {
+                case "com.compound.launcher":
+                    let launcher = LauncherHandler()
+                    let pane = Pane(handler: launcher, handlerTypeId: launcher.metadata.id, projectPath: projectPath, currentDirectory: cwd)
+                    launcher.pane = pane
+                    tab = Tab(id: tabId, title: tabState.title, pane: pane)
+                case "com.compound.wkwebview":
+                    let handler = WKWebViewHandler()
+                    handler.titleUpdateHandler = { [weak self] h in self?.handleWebViewTitleUpdate(h) }
+                    let pane = Pane(handler: handler, handlerTypeId: handler.metadata.id, projectPath: projectPath, currentDirectory: cwd)
+                    tab = Tab(id: tabId, title: tabState.title, pane: pane)
+                default:
+                    let pane = createTerminalPane(for: projectPath, currentDirectory: cwd)
+                    tab = Tab(id: tabId, title: tabState.title, pane: pane)
+                }
+                tabs.append(tab)
             }
             let groupId = UUID(uuidString: groupState.id) ?? UUID()
             let selectedIdx = min(groupState.selectedTabIndex, max(0, tabs.count - 1))
