@@ -24,6 +24,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             capabilities: [.shellIntegration, .mouseReporting, .scrollMarkers]
         ))
 
+        HandlerRegistry.shared.register(HandlerRegistration(
+            metadata: HandlerMetadata(
+                id: "com.compound.wkwebview",
+                name: "Web Browser",
+                version: "1.0.0",
+                author: "Compound",
+                description: "Minimal web browser pane"
+            ),
+            surfaceType: .webView,
+            capabilities: []
+        ))
+
+        HandlerRegistry.shared.register(HandlerRegistration(
+            metadata: HandlerMetadata(
+                id: "com.compound.launcher",
+                name: "Launcher",
+                version: "1.0.0",
+                author: "Compound",
+                description: "New tab launcher"
+            ),
+            surfaceType: .launcher,
+            capabilities: []
+        ))
+
         setupMainMenu()
 
         let wc = WorkspaceWindowController()
@@ -69,6 +93,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(windowMenuItem)
         let windowMenu = NSMenu(title: "Window")
         windowMenu.addItem(withTitle: "New Tab", action: #selector(newTab(_:)), keyEquivalent: "t")
+        let webPaneItem = NSMenuItem(title: "New Web Pane", action: #selector(newWebPane(_:)), keyEquivalent: "n")
+        webPaneItem.keyEquivalentModifierMask = [.command, .shift]
+        windowMenu.addItem(webPaneItem)
         windowMenu.addItem(withTitle: "Split Pane Vertically", action: #selector(splitPane(_:)), keyEquivalent: "d")
         let splitHItem = NSMenuItem(title: "Split Pane Horizontally", action: #selector(splitPaneHorizontal(_:)), keyEquivalent: "d")
         splitHItem.keyEquivalentModifierMask = [.command, .shift]
@@ -92,6 +119,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func newTab(_ sender: Any?) {
         contentArea?.addNewTab()
+    }
+
+    @objc func newWebPane(_ sender: Any?) {
+        contentArea?.addNewWebPane()
     }
 
     @objc func splitPane(_ sender: Any?) {
