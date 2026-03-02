@@ -79,7 +79,7 @@ private class CanvasDropView: NSView {
         dropZoneOverlay.isHidden = true
         addSubview(dropZoneOverlay)
 
-        registerForDraggedTypes([.macTerminalTabID])
+        registerForDraggedTypes([.compoundTabID])
     }
 
     required init?(coder: NSCoder) {
@@ -96,14 +96,14 @@ private class CanvasDropView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let payload = sender.draggingPasteboard.string(forType: .macTerminalTabID) else { return [] }
+        guard let payload = sender.draggingPasteboard.string(forType: .compoundTabID) else { return [] }
         guard shouldAcceptDrop(payload: payload) else { return [] }
         updateHighlight(for: sender)
         return .move
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let payload = sender.draggingPasteboard.string(forType: .macTerminalTabID) else { return [] }
+        guard let payload = sender.draggingPasteboard.string(forType: .compoundTabID) else { return [] }
         guard shouldAcceptDrop(payload: payload) else {
             hideHighlight()
             return []
@@ -121,7 +121,7 @@ private class CanvasDropView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let payload = sender.draggingPasteboard.string(forType: .macTerminalTabID),
+        guard let payload = sender.draggingPasteboard.string(forType: .compoundTabID),
               let zone = currentDropZone else { return false }
         hideHighlight()
 

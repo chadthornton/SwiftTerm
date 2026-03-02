@@ -115,7 +115,7 @@ class SessionStore {
 
     private var sessionURL: URL {
         let configDir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".config/macterminal")
+            .appendingPathComponent(".config/compound")
         return configDir.appendingPathComponent("sessions.json")
     }
 

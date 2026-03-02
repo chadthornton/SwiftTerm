@@ -1,6 +1,6 @@
 //
 //  ViewController.swift
-//  MacTerminal
+//  Compound
 //
 //  Created by Miguel de Icaza on 3/11/20.
 //  Copyright © 2020 Miguel de Icaza. All rights reserved.

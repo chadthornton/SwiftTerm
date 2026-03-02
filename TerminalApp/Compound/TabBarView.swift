@@ -1,7 +1,7 @@
 import Cocoa
 
 extension NSPasteboard.PasteboardType {
-    static let macTerminalTabID = NSPasteboard.PasteboardType("com.macterminal.tab-id")
+    static let compoundTabID = NSPasteboard.PasteboardType("app.compound.tab-id")
 }
 
 protocol TabBarViewDelegate: AnyObject {
@@ -42,12 +42,12 @@ class TabBarView: NSView, NSDraggingSource {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        registerForDraggedTypes([.macTerminalTabID])
+        registerForDraggedTypes([.compoundTabID])
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        registerForDraggedTypes([.macTerminalTabID])
+        registerForDraggedTypes([.compoundTabID])
     }
 
     override var intrinsicContentSize: NSSize {
@@ -253,7 +253,7 @@ class TabBarView: NSView, NSDraggingSource {
         let item = items[index]
         let pasteboardItem = NSPasteboardItem()
         let groupIdStr = groupId?.uuidString ?? ""
-        pasteboardItem.setString("\(item.id.uuidString)|\(groupIdStr)", forType: .macTerminalTabID)
+        pasteboardItem.setString("\(item.id.uuidString)|\(groupIdStr)", forType: .compoundTabID)
 
         let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem)
 
@@ -280,7 +280,7 @@ class TabBarView: NSView, NSDraggingSource {
     // MARK: - NSDraggingDestination (tab bar receives drops for insertion)
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let payload = sender.draggingPasteboard.string(forType: .macTerminalTabID) else { return [] }
+        guard let payload = sender.draggingPasteboard.string(forType: .compoundTabID) else { return [] }
         parseSourceGroup(from: payload)
         // Reject drag if it's from this group and there's only one tab (nothing to reorder)
         if dropSourceGroupId == groupId && items.count <= 1 { return [] }
@@ -289,7 +289,7 @@ class TabBarView: NSView, NSDraggingSource {
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard sender.draggingPasteboard.string(forType: .macTerminalTabID) != nil else { return [] }
+        guard sender.draggingPasteboard.string(forType: .compoundTabID) != nil else { return [] }
         if dropSourceGroupId == groupId && items.count <= 1 {
             clearDropState()
             return []
@@ -307,7 +307,7 @@ class TabBarView: NSView, NSDraggingSource {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let payload = sender.draggingPasteboard.string(forType: .macTerminalTabID),
+        guard let payload = sender.draggingPasteboard.string(forType: .compoundTabID),
               let insertIdx = dropInsertionIndex else {
             clearDropState()
             return false
