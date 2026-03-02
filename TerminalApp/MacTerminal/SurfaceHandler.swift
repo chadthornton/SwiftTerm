@@ -48,6 +48,7 @@ enum SurfaceType: String, Codable {
     case markdown
     case filePreview
     case webView
+    case launcher
 }
 
 // MARK: - SurfaceHandler protocol
