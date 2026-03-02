@@ -2,8 +2,8 @@ import Cocoa
 
 class Pane {
     let id: UUID
-    let handler: any SurfaceHandler
-    let handlerTypeId: String
+    var handler: any SurfaceHandler
+    var handlerTypeId: String
     let projectPath: String
     var currentDirectory: String
 
