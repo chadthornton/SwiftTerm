@@ -28,6 +28,8 @@
 		BB000001BBBBBB0100000001 /* SurfaceHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000001BBBBBB0000000001 /* SurfaceHandler.swift */; };
 		BB000003BBBBBB0000000001 /* HandlerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000003BBBBBB0100000001 /* HandlerRegistry.swift */; };
 		BB000002BBBBBB0100000001 /* SwiftTermHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */; };
+		CC000001CCCCCC0100000001 /* WKWebViewHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000001CCCCCC0000000001 /* WKWebViewHandler.swift */; };
+		CC000002CCCCCC0100000002 /* LauncherHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002CCCCCC0000000002 /* LauncherHandler.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +61,8 @@
 		BB000001BBBBBB0000000001 /* SurfaceHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceHandler.swift; sourceTree = "<group>"; };
 		BB000003BBBBBB0100000001 /* HandlerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandlerRegistry.swift; sourceTree = "<group>"; };
 		BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftTermHandler.swift; sourceTree = "<group>"; };
+		CC000001CCCCCC0000000001 /* WKWebViewHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WKWebViewHandler.swift; sourceTree = "<group>"; };
+		CC000002CCCCCC0000000002 /* LauncherHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherHandler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +126,8 @@
 				BB000001BBBBBB0000000001 /* SurfaceHandler.swift */,
 				BB000003BBBBBB0100000001 /* HandlerRegistry.swift */,
 				BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */,
+				CC000001CCCCCC0000000001 /* WKWebViewHandler.swift */,
+				CC000002CCCCCC0000000002 /* LauncherHandler.swift */,
 				49C75E432419C7E9008977FE /* ViewController.swift */,
 				49C75E452419C7E9008977FE /* Document.swift */,
 				49C75E472419C7E9008977FE /* Assets.xcassets */,
@@ -227,6 +233,8 @@
 				BB000001BBBBBB0100000001 /* SurfaceHandler.swift in Sources */,
 				BB000003BBBBBB0000000001 /* HandlerRegistry.swift in Sources */,
 				BB000002BBBBBB0100000001 /* SwiftTermHandler.swift in Sources */,
+				CC000001CCCCCC0100000001 /* WKWebViewHandler.swift in Sources */,
+				CC000002CCCCCC0100000002 /* LauncherHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
