@@ -25,6 +25,9 @@
 		AA000008AAAAAA0100000008 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000008AAAAAA0000000008 /* SessionStore.swift */; };
 		AA00000CAAAAAA010000000C /* FileItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000CAAAAAA000000000C /* FileItem.swift */; };
 		AA00000DAAAAAA010000000D /* FileBrowserPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000DAAAAAA000000000D /* FileBrowserPageViewController.swift */; };
+		BB000001BBBBBB0100000001 /* SurfaceHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000001BBBBBB0000000001 /* SurfaceHandler.swift */; };
+		BB000003BBBBBB0000000001 /* HandlerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000003BBBBBB0100000001 /* HandlerRegistry.swift */; };
+		BB000002BBBBBB0100000001 /* SwiftTermHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +56,9 @@
 		AA000008AAAAAA0000000008 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		AA00000CAAAAAA000000000C /* FileItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItem.swift; sourceTree = "<group>"; };
 		AA00000DAAAAAA000000000D /* FileBrowserPageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserPageViewController.swift; sourceTree = "<group>"; };
+		BB000001BBBBBB0000000001 /* SurfaceHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceHandler.swift; sourceTree = "<group>"; };
+		BB000003BBBBBB0100000001 /* HandlerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandlerRegistry.swift; sourceTree = "<group>"; };
+		BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftTermHandler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,6 +119,9 @@
 				AA000006AAAAAA0000000006 /* SplitNode.swift */,
 				AA000007AAAAAA0000000007 /* TabGroupView.swift */,
 				AA000008AAAAAA0000000008 /* SessionStore.swift */,
+				BB000001BBBBBB0000000001 /* SurfaceHandler.swift */,
+				BB000003BBBBBB0100000001 /* HandlerRegistry.swift */,
+				BB000002BBBBBB0000000001 /* SwiftTermHandler.swift */,
 				49C75E432419C7E9008977FE /* ViewController.swift */,
 				49C75E452419C7E9008977FE /* Document.swift */,
 				49C75E472419C7E9008977FE /* Assets.xcassets */,
@@ -215,6 +224,9 @@
 				AA000008AAAAAA0100000008 /* SessionStore.swift in Sources */,
 				AA00000CAAAAAA010000000C /* FileItem.swift in Sources */,
 				AA00000DAAAAAA010000000D /* FileBrowserPageViewController.swift in Sources */,
+				BB000001BBBBBB0100000001 /* SurfaceHandler.swift in Sources */,
+				BB000003BBBBBB0000000001 /* HandlerRegistry.swift in Sources */,
+				BB000002BBBBBB0100000001 /* SwiftTermHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
