@@ -1,5 +1,9 @@
 import Cocoa
 
+extension Notification.Name {
+    static let openFileInWebPane = Notification.Name("openFileInWebPane")
+}
+
 class FileBrowserPageViewController: NSViewController, SidebarPage,
     NSOutlineViewDataSource, NSOutlineViewDelegate {
 
@@ -259,8 +263,16 @@ class FileBrowserPageViewController: NSViewController, SidebarPage,
         guard row >= 0, let item = outlineView.item(atRow: row) as? FileItem else { return }
 
         if !item.isDirectory {
-            NSWorkspace.shared.open(item.url)
-            // Deselect after opening so row doesn't stay highlighted
+            let ext = item.url.pathExtension.lowercased()
+            if ext == "html" || ext == "htm" {
+                NotificationCenter.default.post(
+                    name: .openFileInWebPane,
+                    object: nil,
+                    userInfo: ["url": item.url]
+                )
+            } else {
+                NSWorkspace.shared.open(item.url)
+            }
             outlineView.deselectRow(row)
         }
     }
